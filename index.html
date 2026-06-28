@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Time Complexity Growth Visualizer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px;
+  }
+  h1 {
+    font-size: 1.6rem;
+    margin-bottom: 4px;
+  }
+  p.subtitle {
+    color: var(--muted);
+    margin-top: 0;
+    margin-bottom: 24px;
+  }
+  .panel {
+    background: var(--panel);
+    border-radius: 14px;
+    padding: 24px;
+    width: 100%;
+    max-width: 900px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .controls label {
+    font-weight: 600;
+    color: var(--accent);
+  }
+  input[type="range"] {
+    flex: 1;
+    min-width: 200px;
+    accent-color: var(--accent);
+  }
+  .n-display {
+    background: #0b1220;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-weight: bold;
+    min-width: 70px;
+    text-align: center;
+  }
+  canvas {
+    max-height: 480px;
+  }
+  .legend-note {
+    margin-top: 16px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<h1>📈 Time Complexity Growth Visualizer</h1>
+<p class="subtitle">O(1) · O(log n) · O(n) · O(n log n) · O(n²) — change n and watch them grow</p>
+
+<div class="panel">
+  <div class="controls">
+    <label for="nSlider">n =</label>
+    <input type="range" id="nSlider" min="2" max="500" value="20">
+    <div class="n-display" id="nValue">20</div>
+  </div>
+  <canvas id="growthChart"></canvas>
+  <div class="legend-note">Drag the slider to change n dynamically and observe how each complexity class scales.</div>
+</div>
+
+<script>
+const ctx = document.getElementById('growthChart').getContext('2d');
+const slider = document.getElementById('nSlider');
+const nValueLabel = document.getElementById('nValue');
+
+const colors = {
+  "O(1)":        "#22c55e",
+  "O(log n)":    "#38bdf8",
+  "O(n)":        "#facc15",
+  "O(n log n)":  "#fb923c",
+  "O(n^2)":      "#ef4444",
+};
+
+let chart = new Chart(ctx, {
+  type: 'line',
+  data: { labels: [], datasets: [] },
+  options: {
+    responsive: true,
+    animation: { duration: 300 },
+    scales: {
+      x: {
+        title: { display: true, text: 'n', color: '#e2e8f0' },
+        ticks: { color: '#94a3b8' },
+        grid: { color: 'rgba(255,255,255,0.05)' }
+      },
+      y: {
+        title: { display: true, text: 'Operations', color: '#e2e8f0' },
+        ticks: { color: '#94a3b8' },
+        grid: { color: 'rgba(255,255,255,0.05)' }
+      }
+    },
+    plugins: {
+      legend: { labels: { color: '#e2e8f0' } }
+    }
+  }
+});
+
+async function updateChart(n) {
+  const res = await fetch(`/api/data?n=${n}`);
+  const data = await res.json();
+
+  chart.data.labels = data.n;
+  chart.data.datasets = Object.keys(colors).map(key => ({
+    label: key,
+    data: data[key],
+    borderColor: colors[key],
+    backgroundColor: colors[key] + '33',
+    borderWidth: 2,
+    pointRadius: 0,
+    tension: 0.15
+  }));
+  chart.update();
+}
+
+slider.addEventListener('input', () => {
+  nValueLabel.textContent = slider.value;
+  updateChart(slider.value);
+});
+
+updateChart(slider.value);
+</script>
+
+</body>
+</html>
